@@ -201,7 +201,7 @@ def generate_pdf_report(kpi, pareto_df, date_range, filtered_df):
 
 st.title("🛡️ Smart QA Toolkit")
 st.caption("Quality Analysis & Defect Summary • V1.0")
-st.info("Developed By Akash")
+st.info("Developed And Design By Akash Paswan")
 
 # Sidebar Data Source
 with st.sidebar:

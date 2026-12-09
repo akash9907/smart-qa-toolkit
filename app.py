@@ -4,6 +4,7 @@ import plotly.express as px
 import plotly.graph_objects as go
 from plotly.subplots import make_subplots
 import streamlit as st
+from xml.sax.saxutils import escape
 
 # ReportLab Imports for PDF Generation
 from reportlab.lib.pagesizes import letter
@@ -125,6 +126,7 @@ def generate_pdf_report(kpi, pareto_df, date_range, filtered_df):
     doc = SimpleDocTemplate(buffer, pagesize=letter, rightMargin=30, leftMargin=30, topMargin=30, bottomMargin=30)
     elements = []
     styles = getSampleStyleSheet()
+    cell_style = ParagraphStyle(name="Cell", parent=styles["Normal"], fontSize=9, alignment=1)  # 1 = center
 
     # 1. Title
     title_style = ParagraphStyle(name='TitleStyle', parent=styles['Heading1'], alignment=1,
@@ -153,9 +155,18 @@ def generate_pdf_report(kpi, pareto_df, date_range, filtered_df):
     # 3. Top 10 Defect Summary Table
     elements.append(Paragraph("<b>Defect Summary Table</b>", styles['Heading2']))
     summary_data = [["Rank", "Defect Name", "Total Count"]]
+    # for _, row in pareto_df.head(10).iterrows():
+    #     summary_data.append([
+    #         str(row["Rank"]),
+    #         row["Defect"],
+    #         str(row["Count"])
+    #     ])
     for _, row in pareto_df.head(10).iterrows():
-        summary_data.append([str(row["Rank"]), row["Defect"], str(row["Count"])])
-
+        summary_data.append([
+            str(row["Rank"]),
+            Paragraph(escape(str(row["Defect"])), cell_style),
+            str(row["Count"]),
+        ])
     summary_table = Table(summary_data, colWidths=[60, 200, 100])
     summary_table.setStyle(TableStyle([
         ('BACKGROUND', (0, 0), (-1, 0), colors.HexColor("#f0f2f6")),
@@ -175,8 +186,9 @@ def generate_pdf_report(kpi, pareto_df, date_range, filtered_df):
     action_data = [["Rank", "Defect Category", "Count", "Cum. %", "Action Plan"]]
     for _, row in pareto_df.head(5).iterrows():
         action = action_plans.get(row['Defect'], "Pending")
-        action_para = Paragraph(str(action), styles['Normal'])
-        action_data.append([str(row['Rank']), row['Defect'], str(row['Count']), f"{row['Cumulative %']}%", action_para])
+        action_para = Paragraph(escape(str(action)), styles['Normal'])
+        defect_para = Paragraph(escape(str(row['Defect'])), cell_style)  # naya
+        action_data.append([str(row['Rank']), defect_para, str(row['Count']), f"{row['Cumulative %']}%", action_para])
 
     action_table = Table(action_data, colWidths=[40, 120, 50, 60, 250])
     action_table.setStyle(TableStyle([
@@ -201,7 +213,7 @@ def generate_pdf_report(kpi, pareto_df, date_range, filtered_df):
 
 st.title("🛡️ Smart QA Toolkit")
 st.caption("Quality Analysis & Defect Summary • V1.0")
-st.info("Developed And Design By Akash Paswan")
+st.info("Developed By Akash")
 
 # Sidebar Data Source
 with st.sidebar:
